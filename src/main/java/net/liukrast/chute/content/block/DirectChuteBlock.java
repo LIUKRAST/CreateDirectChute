@@ -1,11 +1,11 @@
 package net.liukrast.chute.content.block;
 
+import net.liukrast.chute.registry.DirectChuteBlockEntityTypes;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.createmod.catnip.lang.Lang;
-import net.liukrast.chute.DirectChute;
 import net.liukrast.chute.DirectChuteConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -262,7 +262,7 @@ public class DirectChuteBlock extends BaseEntityBlock implements IWrenchable, Pr
 
     @Override
     public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType) {
-        return level.isClientSide ? null : createTickerHelper(blockEntityType, DirectChute.DIRECT_CHUTE_BLOCK_ENTITY.get(), ($,$1,state1,be) -> be.tick(state1));
+        return level.isClientSide ? null : createTickerHelper(blockEntityType, DirectChuteBlockEntityTypes.DIRECT_CHUTE.get(), ($,$1,state1,be) -> be.tick(state1));
     }
 
     @Override

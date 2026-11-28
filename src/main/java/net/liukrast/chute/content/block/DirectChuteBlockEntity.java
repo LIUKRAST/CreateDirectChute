@@ -1,6 +1,6 @@
 package net.liukrast.chute.content.block;
 
-import net.liukrast.chute.DirectChute;
+import net.liukrast.chute.registry.DirectChuteBlockEntityTypes;
 import net.liukrast.chute.DirectChuteConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,7 +18,7 @@ public class DirectChuteBlockEntity extends BlockEntity {
     private BlockCapabilityCache<IItemHandler, @Nullable Direction> belowCache;
 
     public DirectChuteBlockEntity(BlockPos pos, BlockState blockState) {
-        super(DirectChute.DIRECT_CHUTE_BLOCK_ENTITY.get(), pos, blockState);
+        super(DirectChuteBlockEntityTypes.DIRECT_CHUTE.get(), pos, blockState);
     }
 
     @Override

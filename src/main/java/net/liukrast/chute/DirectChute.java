@@ -1,18 +1,13 @@
 package net.liukrast.chute;
 
-import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllCreativeModeTabs;
 import net.liukrast.chute.content.CombinedItemHandler;
+import net.liukrast.chute.registry.DirectChuteBlockEntityTypes;
+import net.liukrast.chute.registry.DirectChuteBlocks;
+import net.liukrast.chute.registry.DirectChuteItems;
+import net.liukrast.constants.Constants;
 import net.liukrast.chute.content.block.DirectChuteBlock;
-import net.liukrast.chute.content.block.DirectChuteBlockEntity;
-import net.liukrast.chute.content.block.DirectChuteItem;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
@@ -22,37 +17,20 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Mod(DirectChuteConstants.MOD_ID)
+@Mod("direct_chute")
 public class DirectChute {
 
-    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DirectChuteConstants.MOD_ID);
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DirectChuteConstants.MOD_ID);
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, DirectChuteConstants.MOD_ID);
-
-    public static final DeferredBlock<Block> DIRECT_CHUTE = BLOCKS.register("direct_chute", () -> new DirectChuteBlock(BlockBehaviour.Properties.ofFullCopy(AllBlocks.ZINC_BLOCK.get())));
-    private static final DeferredItem<BlockItem> DIRECT_CHUTE_BLOCK_ITEM = ITEMS.register("direct_chute", () -> new DirectChuteItem(DIRECT_CHUTE.get(), new Item.Properties()));
-    @SuppressWarnings("DataFlowIssue")
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DirectChuteBlockEntity>> DIRECT_CHUTE_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register(
-            "direct_chute",
-            () -> BlockEntityType.Builder.of(
-                    (pos, state) -> DirectChuteConfig.BLOCK_ENTITY.getAsBoolean() ? new DirectChuteBlockEntity(pos, state) : null,
-                    DIRECT_CHUTE.get()
-            ).build(null)
-    );
+    public static final Constants CONSTANTS = Constants.of("direct_chute");
 
     public DirectChute(IEventBus modEventBus, ModContainer container) {
 
-        BLOCKS.register(modEventBus);
-        ITEMS.register(modEventBus);
-        BLOCK_ENTITY_TYPES.register(modEventBus);
+        DirectChuteBlocks.register(modEventBus);
+        DirectChuteItems.register(modEventBus);
+        DirectChuteBlockEntityTypes.register(modEventBus);
 
         modEventBus.register(this);
         container.registerConfig(ModConfig.Type.SERVER, DirectChuteConfig.SPEC);
@@ -60,7 +38,7 @@ public class DirectChute {
 
     @SubscribeEvent
     private void buildCreativeModeTabContents(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey()) event.accept(DIRECT_CHUTE_BLOCK_ITEM);
+        if (event.getTabKey() == AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey()) event.accept(DirectChuteItems.DIRECT_CHUTE);
     }
 
     @SubscribeEvent
@@ -90,6 +68,6 @@ public class DirectChute {
             }
             if(handlers.isEmpty()) return null;
             return new CombinedItemHandler(handlers.toArray(IItemHandler[]::new));
-        }, DIRECT_CHUTE.get());
+        }, DirectChuteBlocks.DIRECT_CHUTE.get());
     }
 }
