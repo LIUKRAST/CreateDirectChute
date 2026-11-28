@@ -3,7 +3,6 @@
 /build/
 /run/
 /.idea/
-gradlew.bat
 /repo/
 /libs/
 /src/generated/resources/.cache
