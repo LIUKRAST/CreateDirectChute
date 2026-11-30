@@ -124,7 +124,7 @@ dependencies {
     runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 
-    implementation(jarJar("net.liukrast:constants_manager-${minecraft_version}:${constants_manager_version}"))
+    implementation(jarJar("net.liukrast:constants_manager-${minecraft_version}:${constants_manager_version}") { version { strictly "[${constants_manager_version},2.0.0)"; prefer "${constants_manager_version}" } })
     // compile against the JEI API but do not include it at runtime
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
     // at runtime, use the full JEI jar for NeoForge

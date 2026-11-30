@@ -33,3 +33,10 @@ type = "required"
 versionRange = "${create_version_range}"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies."${mod_id}"]]
+modId = "constants_manager"
+type = "required"
+versionRange = "[1.0.0,2.0.0)"
+ordering = "NONE"
+side = "BOTH"
