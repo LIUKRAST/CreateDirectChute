@@ -9,3 +9,4 @@ Fixes
   - breaking either end of a diagonal connection no longer leaves the other chute with the wrong casing
 - Encased diagonal chutes had the opening on top and the casing at the bottom, the opposite of Create's chutes
 - Removing the zinc casing with a wrench shows the block breaking particles
+- West-facing diagonal chutes in water showed the missing model
