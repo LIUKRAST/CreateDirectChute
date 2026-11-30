@@ -44,6 +44,12 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.system.NonnullDefault;
+import java.util.Map;
+import java.util.List;
+import java.util.EnumMap;
+import java.util.ArrayList;
+import net.minecraft.world.level.block.LevelEvent;
+import com.simibubi.create.content.logistics.funnel.FunnelBlock;
 
 @NonnullDefault
 public class DirectChuteBlock extends BaseEntityBlock implements IWrenchable, ProperWaterloggedBlock {
@@ -80,102 +86,111 @@ public class DirectChuteBlock extends BaseEntityBlock implements IWrenchable, Pr
                 }
             }
         }
+        if(!oldState.is(this) || oldState.getValue(FACING) != state.getValue(FACING))
+            refreshAround(level, pos);
         reschedule((ServerLevel) level, state, pos);
     }
 
+
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-        return ProperWaterloggedBlock.withWater(context.getLevel(), super.getStateForPlacement(context), context.getClickedPos());
+        BlockState state = ProperWaterloggedBlock.withWater(context.getLevel(), super.getStateForPlacement(context), context.getClickedPos());
+        if(state == null) return null;
+        Direction face = context.getClickedFace();
+        if(face.getAxis().isHorizontal() && !context.isSecondaryUseActive()) {
+            Level level = context.getLevel();
+            BlockPos pos = context.getClickedPos();
+            return updateChuteState(state.setValue(FACING, face), level.getBlockState(pos.above()), level, pos);
+        }
+        return state;
     }
+
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if(stack.is(AllBlocks.ZINC_BLOCK.get().asItem()) && !state.getValue(SHAPE).equals(Shape.ENCASED) && (state.getValue(FACING).getAxis().isVertical() || state.getValue(SHAPE).equals(Shape.NORMAL))) {
-            level.setBlockAndUpdate(pos, state.setValue(SHAPE, Shape.ENCASED));
-            level.playSound(null, pos, SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.BLOCKS, 0.5f, 1.05f);
+        if(!stack.is(AllBlocks.ZINC_BLOCK.get().asItem()))
+            return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+        Shape shape = state.getValue(SHAPE);
+        if(shape == Shape.INTERSECTION || shape == Shape.ENCASED)
+            return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+        if(level.isClientSide)
             return ItemInteractionResult.SUCCESS;
-        }
-        var dir = hitResult.getDirection();
-        if(dir.getAxis().isVertical()) return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-        var pos1 = pos.above().relative(dir);
-        var state1 = level.getBlockState(pos1);
-        if(stack.is(this.asItem()) && state1.is(this) && state1.getValue(FACING) == Direction.DOWN) {
-            boolean shouldBeEnd = true;
-            var state2 = level.getBlockState(pos1.above().relative(dir));
-            if(state2.is(this)) shouldBeEnd = false;
-            level.setBlockAndUpdate(pos1, state1.setValue(FACING, dir).setValue(SHAPE, shouldBeEnd ? Shape.INTERSECTION : Shape.NORMAL));
-            level.playSound(null, pos, SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.BLOCKS, 0.5f, 1.05f);
-            int conns = 0;
-            var dir1 = Direction.NORTH;
-            for(int i = 0; i < 4; i++) {
-                dir1 = dir1.getClockWise();
-                var tState = level.getBlockState(pos.relative(dir).above());
-                if(tState.is(this) && tState.getValue(FACING).equals(dir1)) conns++;
-            }
-            if(state.getValue(FACING).getAxis().isHorizontal() && conns <= 1) {
-                level.setBlockAndUpdate(pos, state.setValue(SHAPE, Shape.NORMAL));
-            } else {
-                level.setBlockAndUpdate(pos, state.setValue(SHAPE, Shape.ENCASED));
-            }
-            return ItemInteractionResult.SUCCESS;
-        }
-        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+        level.setBlockAndUpdate(pos, state.setValue(SHAPE, Shape.ENCASED));
+        level.playSound(null, pos, SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.BLOCKS, 0.5f, 1.05f);
+        return ItemInteractionResult.SUCCESS;
     }
+
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
-        var level = context.getLevel();
-        var pos = context.getClickedPos();
-        if(state.getValue(SHAPE) == Shape.ENCASED) {
-            Direction dir = Direction.NORTH;
-            int conns = 0;
-            for(int i = 0; i < 4; i++) {
-                dir = dir.getClockWise();
-                var tPos = pos.relative(dir).above();
-                var tState = level.getBlockState(tPos);
-                if(tState.is(this) && tState.getValue(FACING).equals(dir)) conns++;
-            }
-            if(!(conns == 1 && state.getValue(FACING).getAxis().isHorizontal()) && conns > 0) return InteractionResult.FAIL;
-
-
-            level.setBlockAndUpdate(pos, state.setValue(SHAPE, Shape.NORMAL));
-            level.playSound(null, pos, SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.BLOCKS, 0.5f, 1.05f);
+        if(state.getValue(SHAPE) != Shape.ENCASED)
+            return InteractionResult.PASS;
+        Level level = context.getLevel();
+        if(level.isClientSide)
             return InteractionResult.SUCCESS;
-        }
-        return InteractionResult.FAIL;
+        BlockPos pos = context.getClickedPos();
+        level.setBlockAndUpdate(pos, state.setValue(SHAPE, Shape.NORMAL));
+        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(AllBlocks.ZINC_BLOCK.getDefaultState()));
+        return InteractionResult.SUCCESS;
     }
+
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         super.onRemove(state, level, pos, newState, movedByPiston);
         if(newState.is(state.getBlock())) return;
-        Direction dir1 = Direction.NORTH;
-        for(int i = 0; i < 4; i++) {
-            dir1 = dir1.getClockWise();
-            var tPos = pos.relative(dir1).above();
-            var tState = level.getBlockState(tPos);
-            if(tState.is(this) && tState.getValue(FACING).equals(dir1)) {
-                level.setBlockAndUpdate(tPos, tState.setValue(SHAPE, Shape.NORMAL).setValue(FACING, Direction.DOWN));
-            }
+        refreshAround(level, pos);
+    }
+
+    private void refreshAround(Level level, BlockPos pos) {
+        if(level.isClientSide) return;
+        List<BlockPos> affected = new ArrayList<>();
+        affected.add(pos.below());
+        for(Direction direction : Direction.Plane.HORIZONTAL) {
+            affected.add(pos.below().relative(direction));
+            affected.add(pos.above().relative(direction));
         }
-        var dir = state.getValue(FACING);
-        var tPos = dir.getAxis().isVertical() ? pos.below() : pos.relative(dir.getOpposite()).below();
-        var stateToChange = level.getBlockState(tPos);
-        if(stateToChange.is(this)) {
-            if(stateToChange.getValue(FACING).equals(dir)) {
-                level.setBlockAndUpdate(tPos, stateToChange.setValue(SHAPE, Shape.INTERSECTION));
-            } else {
-                int conns = 0;
-                Direction dir2 = dir.getAxis().isVertical() ? Direction.NORTH : dir;
-                for(int i = 0; i < 4; i++) {
-                    dir2 = dir2.getClockWise();
-                    var tState = level.getBlockState(tPos.relative(dir2).above());
-                    if (tState.is(this) && tState.getValue(DirectChuteBlock.FACING).equals(dir2)) conns++;
-                }
-                if(conns <= 1) level.setBlockAndUpdate(tPos, stateToChange.setValue(SHAPE, Shape.NORMAL));
-            }
+        for(BlockPos target : affected) {
+            BlockState current = level.getBlockState(target);
+            if(!current.is(this)) continue;
+            BlockState updated = updateChuteState(current, level.getBlockState(target.above()), level, target);
+            if(updated != current) level.setBlockAndUpdate(target, updated);
         }
     }
+
+    public BlockState updateChuteState(BlockState state, BlockState above, BlockGetter level, BlockPos pos) {
+        if(!state.is(this)) return state;
+        Direction facing = state.getValue(FACING);
+        boolean vertical = facing == Direction.DOWN;
+
+        if(!vertical && !level.getBlockState(pos.below().relative(facing.getOpposite())).is(this))
+            return state.setValue(FACING, Direction.DOWN).setValue(SHAPE, Shape.NORMAL);
+
+        Map<Direction, Boolean> connections = new EnumMap<>(Direction.class);
+        int amount = 0;
+        for(Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockState input = level.getBlockState(pos.above().relative(direction));
+            boolean connected = input.is(this) && input.getValue(FACING) == direction;
+            connections.put(direction, connected);
+            if(connected) amount++;
+        }
+
+        Shape shape = state.getValue(SHAPE);
+        if(vertical)
+            return state.setValue(SHAPE, amount == 0 ? (shape == Shape.INTERSECTION ? Shape.NORMAL : shape) : Shape.INTERSECTION);
+        if(amount == 0)
+            return state.setValue(SHAPE, Shape.INTERSECTION);
+        if(connections.get(Direction.NORTH) && connections.get(Direction.SOUTH))
+            return state.setValue(SHAPE, Shape.INTERSECTION);
+        if(connections.get(Direction.EAST) && connections.get(Direction.WEST))
+            return state.setValue(SHAPE, Shape.INTERSECTION);
+        boolean verticalAbove = above.is(this) && above.getValue(FACING) == Direction.DOWN;
+        boolean funnelAbove = above.getBlock() instanceof FunnelBlock && FunnelBlock.getFunnelFacing(above) == Direction.DOWN;
+        if(amount == 1 && connections.get(facing) && !verticalAbove && !funnelAbove)
+            return state.setValue(SHAPE, shape == Shape.ENCASED ? Shape.ENCASED : Shape.NORMAL);
+        return state.setValue(SHAPE, Shape.INTERSECTION);
+    }
+
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
@@ -293,6 +308,9 @@ public class DirectChuteBlock extends BaseEntityBlock implements IWrenchable, Pr
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         updateWater(level, state, pos);
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        BlockState updated = super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        if(direction != Direction.UP) return updated;
+        return updateChuteState(updated, neighborState, level, pos);
     }
+
 }
